@@ -1,0 +1,26 @@
+{
+    "version": "0.5.0",
+    "description": "Markdown predicate linter and backlink reconciler, shipped as an LSP server",
+    "homepage": "https://github.com/TwoWells/Lattice",
+    "license": "AGPL-3.0-or-later",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/TwoWells/Lattice/releases/download/v0.5.0/lattice-x86_64-pc-windows-msvc.zip",
+            "hash": "244cbf76b3b4088c7171cb434eb40c0328e185ef0fc607a8eeea4a9abd164bc3"
+        }
+    },
+    "bin": "lattice.exe",
+    "checkver": {
+        "github": "https://github.com/TwoWells/Lattice"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/TwoWells/Lattice/releases/download/v$version/lattice-x86_64-pc-windows-msvc.zip"
+            }
+        },
+        "hash": {
+            "url": "$url.sha256"
+        }
+    }
+}
