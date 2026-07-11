@@ -1,0 +1,22 @@
+name: Dependabot auto-merge
+
+# Merges dependabot PRs directly: this bucket has no PR test gate by design
+# (the excavator pattern — bump commits already land on main untested), so
+# there is nothing to wait for. GITHUB_TOKEN (unlike OAuth-app tokens) may
+# merge PRs that touch workflow files.
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr merge --squash --delete-branch "${{ github.event.pull_request.html_url }}"
