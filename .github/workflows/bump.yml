@@ -1,14 +1,19 @@
 name: Bump manifest
 
-# Watches Lattice releases and commits a manifest bump directly to main when a
-# new version ships (the excavator pattern — scoop buckets have no test-bot
-# equivalent, and `scoop update` consumes main directly). The default
-# GITHUB_TOKEN suffices: gh only reads a public repo, and the push stays within
+# Checks every manifest in bucket/ against its upstream's latest release and
+# commits bumps directly to main (the excavator pattern — scoop buckets have no
+# test-bot equivalent, and `scoop update` consumes main directly). The default
+# GITHUB_TOKEN suffices: gh only reads public repos, and the push stays within
 # this repo.
+#
+# Normally this fires via workflow_dispatch from an upstream's release
+# workflow (its notify-distribution job, armed with the DIST_DISPATCH_TOKEN
+# org secret) the moment a release is cut; the schedule is the fallback for a
+# missed or failed dispatch.
 
 on:
   schedule:
-    - cron: "23 * * * *" # hourly; only acts when Lattice has a newer release
+    - cron: "23 */6 * * *" # fallback poll; releases dispatch this directly
   workflow_dispatch:
 
 permissions:
@@ -20,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check for a new Lattice release and update the manifest
+      - name: Check upstream releases and update the manifests
         id: bump
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,5 +36,5 @@ jobs:
         run: |
           git config user.name "bucket-bump[bot]"
           git config user.email "bump@users.noreply.github.com"
-          git commit -am "lattice ${{ steps.bump.outputs.VERSION }}"
+          git commit -am "${{ steps.bump.outputs.SUMMARY }}"
           git push
