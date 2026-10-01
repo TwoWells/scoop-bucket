@@ -35,10 +35,15 @@ for manifest in bucket/*.json; do
   url="${url_template//\$version/${latest_ver}}"
   asset="${url##*/}"
 
-  # Read the published .sha256 sidecar; if the release predates sidecars, fall
-  # back to downloading the asset and hashing it.
-  sha="$(gh release download "${latest_tag}" --repo "${repo}" --pattern "${asset}.sha256" --output - 2>/dev/null | awk '{print $1}' ||
-    gh release download "${latest_tag}" --repo "${repo}" --pattern "${asset}" --output - | sha256sum | awk '{print $1}')"
+  # The published .sha256 sidecar is the only hash source: the pin is copied
+  # from the upstream's release claim, never computed from a download (see
+  # PROVENANCE.md). A missing sidecar means the upstream release contract
+  # broke — fail loudly rather than enshrining whatever bytes we fetched.
+  sha="$(gh release download "${latest_tag}" --repo "${repo}" --pattern "${asset}.sha256" --output - | awk '{print $1}')" || sha=""
+  if [[ ! "${sha}" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "::error::${name} ${latest_tag}: missing or malformed ${asset}.sha256 sidecar — refusing to hash a download instead. The upstream release must publish the sidecar (TwoWells release contract; see PROVENANCE.md)."
+    exit 1
+  fi
 
   jq --indent 4 \
     --arg v "${latest_ver}" --arg url "${url}" --arg h "${sha}" \

@@ -1,0 +1,54 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: check-case-conflict
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: mixed-line-ending
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.0
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v3.1.0
+    hooks:
+      - id: prettier
+        # Shell files are handled by shfmt
+        exclude: \.sh$
+
+  - repo: local
+    hooks:
+      - id: shfmt
+        name: shfmt
+        entry: shfmt -w -i 2
+        language: system
+        types: [shell]
+
+      - id: shellcheck
+        name: ShellCheck
+        entry: shellcheck
+        language: system
+        types: [shell]
+        args: ['--severity=warning']
+
+      - id: enforce-sidecar-hash
+        name: Enforce sidecar hash anchor
+        # Every manifest's autoupdate must read its hash from the release's
+        # published .sha256 sidecar — the trust anchor (see PROVENANCE.md).
+        entry: >-
+          bash -c 'rc=0; for f in "$@"; do
+          [ "$(jq -r ".autoupdate.hash.url // empty" "$f")" = "\$url.sha256" ]
+          || { echo "$f: autoupdate.hash.url must be \"\$url.sha256\"
+          (see PROVENANCE.md)"; rc=1; }; done; exit $rc' --
+        language: system
+        files: ^bucket/.*\.json$

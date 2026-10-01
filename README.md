@@ -27,23 +27,16 @@ is the fallback for a missed dispatch. Each manifest also carries
 `checkver`/`autoupdate` fields, so standard Scoop tooling (`scoop status`,
 excavator-style bots) understands it too.
 
+The manifest hash is always copied from the release's published `.sha256`
+sidecar, never computed from a download — [PROVENANCE.md](PROVENANCE.md)
+is the trust policy, including what a hash mismatch at install time means.
+
 To force a check locally, run `./scripts/bump.sh` (needs `gh` and `jq`).
 
 ## Adding a package
 
 Drop a manifest in `bucket/<name>.json` — the bump script is generic and
 derives everything from the manifest itself, so no script or workflow changes
-are needed. The manifest must carry:
-
-- `checkver.github` — the upstream repo URL (where releases are watched),
-- `autoupdate.architecture."64bit".url` — the asset URL template with
-  `$version` placeholders,
-- `autoupdate.hash.url` of `$url.sha256` — the upstream must publish a
-  `sha256sum`-format sidecar next to each asset.
-
-The upstream release must ship a Windows zip named for a stable
-`<name>-<target>.zip` pattern with the `.exe` at the archive root, tagged
-`vX.Y.Z`. To get *push* updates (instead of waiting for the 6-hourly poll),
-share the `DIST_DISPATCH_TOKEN` org secret with the upstream repo and add the
-`notify-distribution` job to its release workflow (copy it from
-[Lattice's](https://github.com/TwoWells/Lattice/blob/main/.github/workflows/release.yml)).
+are needed. [CONTRIBUTING.md](CONTRIBUTING.md) spells out the manifest
+contract and what the upstream release must publish (including the
+`.sha256` sidecar the whole trust model hangs on).

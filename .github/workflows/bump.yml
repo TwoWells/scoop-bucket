@@ -16,12 +16,11 @@ on:
     - cron: "23 */6 * * *" # fallback poll; releases dispatch this directly
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   bump:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -38,3 +37,34 @@ jobs:
           git config user.email "bump@users.noreply.github.com"
           git commit -am "${{ steps.bump.outputs.SUMMARY }}"
           git push
+
+  bump-alert:
+    # A failed scheduled bump is a red run nobody watches — surface it as an
+    # open issue instead (same pattern as pkgbuilds' aur-publish-alert job).
+    needs: bump
+    if: ${{ always() && needs.bump.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the bump failure issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title="bump is failing"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          run_url="$run_url/actions/runs/$GITHUB_RUN_ID"
+          body="bump failed: $run_url
+
+          A transient outage retries itself — the 6-hourly schedule is the
+          reconcile loop. A *missing .sha256 sidecar* error means the upstream
+          release contract broke and needs a human. See PROVENANCE.md."
+          existing=$(gh issue list --state open \
+            --search "\"$title\" in:title" \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "bump failed again: $run_url"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
